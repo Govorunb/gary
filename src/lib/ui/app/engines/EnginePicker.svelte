@@ -68,9 +68,6 @@
             toast.error(`Cannot delete engine ${id}`);
             return;
         }
-        if (id === session.activeEngine.id) {
-            selectEngine(RANDY_ID);
-        }
         session.deleteEngine(id);
     }
 

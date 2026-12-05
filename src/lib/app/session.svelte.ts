@@ -73,8 +73,8 @@ export class Session {
             EVENT_BUS.emit('app/session/engine/no_delete_system', { id });
             return;
         }
-        if (this.activeEngine.id === id) {
-            this.activeEngine = this.engines[RANDY_ID];
+        if (this.userPrefs.app.selectedEngine === id) {
+            this.userPrefs.app.selectedEngine = RANDY_ID;
         }
         delete this.engines[id];
         delete this.userPrefs.engines[id];
