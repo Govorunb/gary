@@ -79,12 +79,12 @@ export class Game {
             }
         });
         conn.onclose(() => {
-            if (this.name === v1PendingGameName(conn.id)) return;
-            EVENT_BUS.emit('api/game/disconnected', { game: { id: this.id, name: this.name } });
             this.clearPendingActions();
             this.clearSpeech();
             this.forceQueue.clear();
             this.activeForce = null;
+            if (this.name === v1PendingGameName(conn.id)) return;
+            EVENT_BUS.emit('api/game/disconnected', { game: { id: this.id, name: this.name } });
         });
         conn.onmessage((txt) => this.recv(txt));
         conn.onerror((err) => {
