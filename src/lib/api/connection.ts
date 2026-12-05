@@ -56,8 +56,7 @@ export abstract class BaseConnection {
 
     public async sendRaw(text: string) {
         if (this.#disposed) return;
-        // TODO: uh. was this meant to await (git blame for this line is scaring me)
-        void this.protocolSend(text);
+        await this.protocolSend(text);
         EVENT_BUS.emit('api/conn/send', { id: this.id, text });
         for (const cbSend of this.#onsend) {
             await cbSend(text);
@@ -234,16 +233,16 @@ export class ConnectionClient {
         public readonly conn: BaseConnection
     ) {}
 
-    public async send(msg: GameMessage) {
-        this.conn.receive(msg);
+    public send(msg: GameMessage) {
+        return this.conn.receive(msg);
     }
 
-    public async sendRaw(text: string) {
-        this.conn.receiveRaw(text);
+    public sendRaw(text: string) {
+        return this.conn.receiveRaw(text);
     }
 
-    public async disconnect() {
-        this.conn.disconnect();
+    public disconnect() {
+        return this.conn.disconnect();
     }
 
     public listen() {
