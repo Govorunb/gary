@@ -14,8 +14,9 @@ export const USER_PREFS = "userPrefs";
 
 export class UserPrefs {
     #data: UserPrefsData;
+    #saveTimer: ReturnType<typeof setTimeout> | undefined;
+    #pendingSave: string | null = null;
 
-    // TODO: should be a boolean
     loadError: string | null = $state(null);
 
     constructor(loadRes: Result<UserPrefsData, string>) {
@@ -28,10 +29,17 @@ export class UserPrefs {
             this.setData(zUserPrefs.decode(loadRes.value));
         }
 
-        // TODO: debounce for file write (if ever)
-        // the runed debouncer self-depends so we have to untrack
-        // but then this.#data is also untracked (https://svelte.dev/docs/svelte/$effect#Understanding-dependencies)
-        $effect(() => void this.save());
+        if (typeof addEventListener === "function") {
+            addEventListener("pagehide", () => this.flushSave());
+        }
+        $effect(() => {
+            if (this.loadError) {
+                EVENT_BUS.emit('app/prefs/save/cancelled_due_to_load_error');
+                return;
+            }
+            // Read #data synchronously inside the effect so Svelte tracks all nested fields.
+            this.#scheduleSave(JSON.stringify(this.#data));
+        });
     }
     /** A **non-reactive deep copy** of the current data. */
     get data() {
@@ -101,12 +109,31 @@ export class UserPrefs {
         return ok(parsed.data);
     }
 
+    #scheduleSave(serialized: string) {
+        this.#pendingSave = serialized;
+        clearTimeout(this.#saveTimer);
+        this.#saveTimer = setTimeout(() => this.flushSave(), 250);
+    }
+
+    flushSave() {
+        clearTimeout(this.#saveTimer);
+        this.#saveTimer = undefined;
+        if (this.#pendingSave === null) return;
+        const contents = this.#pendingSave;
+        this.#pendingSave = null;
+        if (this.loadError) return;
+        this.write(contents);
+        EVENT_BUS.emit('app/prefs/save/success');
+    }
+
     async save() {
         if (this.loadError) {
             EVENT_BUS.emit('app/prefs/save/cancelled_due_to_load_error');
             return;
         }
-        // TODO: validation here (fatal if fails)
+        clearTimeout(this.#saveTimer);
+        this.#saveTimer = undefined;
+        this.#pendingSave = null;
         this.write(JSON.stringify(this.#data));
         EVENT_BUS.emit('app/prefs/save/success');
     }
