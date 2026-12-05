@@ -102,7 +102,7 @@
                 type="button"
                 data-status={game.status}
                 onclick={() => uiState.dialogs.openDiagnosticsDialog(game)}
-                {@attach tooltip(statusTip(game) + ". Click to view diagnostics")}
+                {@attach tooltip(`${statusTip(game)}. Click to view diagnostics`)}
             >
                 <span class="diag-dot"></span>
             </button>

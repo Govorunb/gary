@@ -26,10 +26,10 @@ type Sample = { processing: number; dom: number; frame: number };
 
 function stats(label: string, samples: Sample[]) {
     const values = (key: keyof Sample) => samples.map(sample => sample[key]).sort((a, b) => a - b);
-    return `${label} (median / p95 ms):\n` + (["processing", "dom", "frame"] as const).map(key => {
+    return `${label} (median / p95 ms):\n${(["processing", "dom", "frame"] as const).map(key => {
         const sorted = values(key);
         return `  ${key}: ${((sorted[14] + sorted[15]) / 2).toFixed(2)} / ${sorted[Math.ceil(sorted.length * 0.95) - 1].toFixed(2)}`;
-    }).join("\n");
+    }).join("\n")}`;
 }
 
 const TIMING_NOTES = "Timings are cumulative from send: processing includes message handling and any intervening UI work; dom waits for display publication and Svelte; frame waits for the next animation-frame callback, not completed paint. Internal connection; no WebSocket transport. Other game traffic, scrolling, and window visibility affect results.";

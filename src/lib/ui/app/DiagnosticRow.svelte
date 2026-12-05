@@ -112,19 +112,19 @@
     <div class="actions">
         <button class="icon-btn action-btn"
             onclick={() => isDismissed ? restoreSingle() : dismissSingle()}
-            {@attach tooltip((isDismissed ? "Restore" : "Dismiss") + " this diagnostic")}
+            {@attach tooltip(`${isDismissed ? "Restore" : "Dismiss"} this diagnostic`)}
         >
             <Btn1Icon size="16" />
         </button>
         <button class="icon-btn action-btn"
             onclick={() => isDismissed ? restoreDiagnostic() : dismissDiagnostic()}
-            {@attach tooltip((isDismissed ? "Restore" : "Dismiss") + " all current diagnostics of this kind")}
+            {@attach tooltip(`${isDismissed ? "Restore" : "Dismiss"} all current diagnostics of this kind`)}
         >
             <Btn2Icon size="16" />
         </button>
         <button class={["icon-btn action-btn", isSuppressed ? "unsuppress" : "suppress"]}
             onclick={() => isSuppressed ? unsuppressDiagnostic() : suppressDiagnostic()}
-            {@attach tooltip((isSuppressed ? "Show" : "Never show") + " this diagnostic kind again")}
+            {@attach tooltip(`${isSuppressed ? "Show" : "Never show"} this diagnostic kind again`)}
         >
             <Btn3Icon size="16" />
         </button>
