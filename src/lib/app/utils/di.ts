@@ -8,9 +8,7 @@ import { Updater } from "../updater.svelte";
 import { ThemeManager } from "../theme.svelte";
 import type { Result } from "neverthrow";
 import type { UIState } from "#lib/ui/app/ui-state.svelte.js";
-// FIXME: find a better place (and better architecture)
-// it's just imported for side effects (otherwise tree-shaken out)
-import "#lib/app/utils/reporting.js";
+import { initReporting } from "#lib/app/utils/reporting.js";
 
 const [ getUserPrefs, setUserPrefs ] = createContext<UserPrefs>();
 const [ getSession, setSession ] = createContext<Session>();
@@ -33,6 +31,7 @@ export {
 }
 
 export function initDI(prefsLoadRes: Result<UserPrefsData, string>) {
+    initReporting();
     const userPrefs = new UserPrefs(prefsLoadRes);
     const session = new Session("default", userPrefs);
     const registry = session.registry;

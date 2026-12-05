@@ -6,8 +6,6 @@ import { EVENTS_BY_KEY, EVENTS_DISPLAY, eventLevel, type EventDef, type EventIns
 import { boundedToast } from "./bounded-toast";
 
 export interface Reporter {
-    /** Deprecated: event reporting currently logs all levels. */
-    level: LogLevel;
     /** Minimum log level to auto-show toasts for. */
     autoToastLevel: LogLevel;
 }
@@ -60,7 +58,7 @@ class AppLog {
 const appLog = isTauri() ? new AppLog() : null;
 
 class DefaultReporter implements Reporter {
-    constructor(public level: LogLevel, public autoToastLevel: LogLevel = LogLevel.Warning) {
+    constructor(public autoToastLevel: LogLevel = LogLevel.Warning) {
         const sub = EVENT_BUS.subscribe();
         sub.onnext(e => this.reportEvent(e));
     }
@@ -132,6 +130,8 @@ class DefaultReporter implements Reporter {
     }
 }
 
-const defaultReporter = new DefaultReporter(LogLevel.Verbose);
+let defaultReporter: Reporter | null = null;
 
-export default defaultReporter as Reporter;
+export function initReporting(): Reporter {
+    return (defaultReporter ??= new DefaultReporter());
+}
