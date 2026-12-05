@@ -4,7 +4,8 @@ import { EVENT_BUS, type EventBus } from "../events/bus";
 import type { UserPrefs } from "../prefs.svelte";
 import type { ResultAsync } from "neverthrow";
 import z from "zod";
-import { zConst } from "../utils";
+import type { EventDef } from "../events";
+import { LogLevel, zConst } from "../utils";
 
 export const zEngineAct = zActData.omit({ id: true }).extend({
     toolCallId: z.string().optional(),
@@ -71,3 +72,69 @@ export class EngineError extends Error {
         super(message, { cause });
     }
 }
+
+/** How long the engine took to decide, and what it cost when the engine reports usage. */
+export type ActMetrics = { latencyMs: number; tokens?: number };
+
+export const ACT_EVENTS = [
+    {
+        key: 'api/actor/skip',
+        dataSchema: {} as { engineId: string; metrics: ActMetrics },
+        description: "Actor skipped acting",
+        level: LogLevel.Info,
+    },
+    {
+        key: 'api/actor/say',
+        dataSchema: {} as { engineId: string; msg: string; notify: boolean; metrics: ActMetrics },
+        description: "Actor spoke",
+        level: LogLevel.Info,
+    },
+    {
+        key: 'api/actor/act',
+        dataSchema: {} as {
+            engineId: string;
+            force: boolean;
+            game: string;
+            act: ReturnType<typeof zActData.decode>;
+            metrics: ActMetrics;
+            issues: string[];
+        },
+        description: "Actor selected an action",
+        level: LogLevel.Info,
+        silent: true,
+    },
+    {
+        key: 'api/actor/generated',
+        dataSchema: {} as {
+            engineId: string;
+            text: string;
+            toolCall?: {
+                id: string;
+                name: string;
+                arguments: string;
+            };
+            metadata?: {
+                reasoning?: unknown;
+                usage?: unknown;
+                response?: unknown;
+            };
+        },
+        description: "Actor generated text",
+        level: LogLevel.Info,
+    },
+    {
+        key: 'api/actor/tool_error',
+        dataSchema: {} as {
+            engineId: string;
+            text: string;
+            toolCalls: Array<{
+                id: string;
+                name: string;
+                arguments: string;
+            }>;
+            message: string;
+        },
+        description: "Actor made an invalid tool call",
+        level: LogLevel.Info,
+    }
+] as const satisfies EventDef<'api/actor'>[];

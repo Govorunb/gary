@@ -10,7 +10,8 @@ import { EVENTS as DIAG_EVENTS, DISPLAY as DIAG_DISPLAY } from "#lib/api/game-di
 import { EVENTS as GAME_EVENTS, DISPLAY as GAME_DISPLAY } from "#lib/api/game.svelte.js";
 import { EVENTS as REGISTRY_EVENTS, DISPLAY as REGISTRY_DISPLAY } from "#lib/api/registry.svelte.js";
 import { EVENTS as MIGRATIONS_EVENTS } from "#lib/app/utils/migrations.js";
-import { EVENTS as SCHED_EVENTS, ACT_EVENTS, DISPLAY as SCHED_PRESENT } from "#lib/app/scheduler.svelte.js";
+import { ACT_EVENTS } from "#lib/app/engines/index.svelte.js";
+import { EVENTS as SCHED_EVENTS, DISPLAY as SCHED_PRESENT } from "#lib/app/scheduler.svelte.js";
 import { EVENTS as UPDATER_EVENTS, DISPLAY as UPDATER_DISPLAY } from "#lib/app/updater.svelte.js";
 import { EVENTS as LLM_EVENTS } from "#lib/app/engines/llm/openai.svelte.js";
 import { EVENTS as UI_EVENTS, DISPLAY as UI_DISPLAY } from "#lib/ui/events.js";

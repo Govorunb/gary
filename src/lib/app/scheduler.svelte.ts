@@ -3,7 +3,7 @@ import type { ActiveForce, Game } from "#lib/api/game.svelte.js";
 import type { Registry } from "#lib/api/registry.svelte.js";
 import { FORCE_PRIORITY, zActData, type Action, type ForcePriority } from "#lib/api/v1/spec.js";
 import { engineActionSet, type EngineActionTarget } from "./engines/actions";
-import { EngineError, type Engine, type EngineAct, type EngineActError, type EngineActResult } from "./engines/index.svelte";
+import { EngineError, type ACT_EVENTS, type ActMetrics, type Engine, type EngineAct, type EngineActError, type EngineActResult } from "./engines/index.svelte";
 import { err, errAsync, ok, okAsync, ResultAsync } from "neverthrow";
 import { debounced, jsonParse, LogLevel } from "./utils";
 import type { EventDef, Keys, PresentDefs } from "./events";
@@ -563,73 +563,6 @@ export const DISPLAY = {
         description: cause,
     }),
 } as PresentDefs<Keys<typeof EVENTS> | Keys<typeof ACT_EVENTS>>;
-
-/** How long the engine took to decide, and what it cost when the engine reports usage. */
-export type ActMetrics = { latencyMs: number; tokens?: number };
-
-// FIXME: move to lib/app/engines
-export const ACT_EVENTS = [
-    {
-        key: 'api/actor/skip',
-        dataSchema: {} as { engineId: string; metrics: ActMetrics },
-        description: "Actor skipped acting",
-        level: LogLevel.Info,
-    },
-    {
-        key: 'api/actor/say',
-        dataSchema: {} as { engineId: string; msg: string; notify: boolean; metrics: ActMetrics },
-        description: "Actor spoke",
-        level: LogLevel.Info,
-    },
-    {
-        key: 'api/actor/act',
-        dataSchema: {} as {
-            engineId: string;
-            force: boolean;
-            game: string;
-            act: ReturnType<typeof zActData.decode>;
-            metrics: ActMetrics;
-            issues: string[];
-        },
-        description: "Actor selected an action",
-        level: LogLevel.Info,
-        silent: true,
-    },
-    {
-        key: 'api/actor/generated',
-        dataSchema: {} as {
-            engineId: string;
-            text: string;
-            toolCall?: {
-                id: string;
-                name: string;
-                arguments: string;
-            };
-            metadata?: {
-                reasoning?: unknown;
-                usage?: unknown;
-                response?: unknown;
-            };
-        },
-        description: "Actor generated text",
-        level: LogLevel.Info,
-    },
-    {
-        key: 'api/actor/tool_error',
-        dataSchema: {} as {
-            engineId: string;
-            text: string;
-            toolCalls: Array<{
-                id: string;
-                name: string;
-                arguments: string;
-            }>;
-            message: string;
-        },
-        description: "Actor made an invalid tool call",
-        level: LogLevel.Info,
-    }
-] as const satisfies EventDef<'api/actor'>[];
 
 /** OpenAI-style usage: total if reported, otherwise prompt plus completion. */
 function totalTokens(usage: unknown): number | undefined {
