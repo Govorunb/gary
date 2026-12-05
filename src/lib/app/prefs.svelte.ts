@@ -63,8 +63,11 @@ export class UserPrefs {
         const data = lsRes.value;
 
         const migrated = migrate(APP_VERSION, data, MIGRATIONS);
+        if (migrated.isErr() && migrated.error.error === "stepFailed") {
+            return err(`Migration to ${migrated.error.version} failed: ${migrated.error.reason}`);
+        }
 
-        const parsed = zUserPrefs.safeParse(migrated ?? data);
+        const parsed = zUserPrefs.safeParse(migrated.unwrapOr(data));
         // most fields have defaults, so this should only fail in extreme cases
         if (!parsed.success) {
             const zodError = parsed.error;
@@ -122,9 +125,14 @@ export class UserPrefs {
     }
 
     public importData(data: unknown) {
-        if (typeof data !== "object") return err(`Validation failed: Must be a JSON object`);
+        if (typeof data !== "object" || data === null) return err(`Validation failed: Must be a JSON object`);
 
-        return safeParse(zUserPrefs, migrate(APP_VERSION, data, MIGRATIONS))
+        const migrated = migrate(APP_VERSION, data as Record<string, unknown>, MIGRATIONS);
+        if (migrated.isErr() && migrated.error.error === "stepFailed") {
+            return err(`Migration to ${migrated.error.version} failed: ${migrated.error.reason}`);
+        }
+
+        return safeParse(zUserPrefs, migrated.unwrapOr(data as Record<string, unknown>))
             .map(d => this.setData(d))
             .mapErr(e => `Validation failed. Errors:\n\t${formatZodError(e).join("\n\t")}`)
             .andTee(() => this.loadError = null);
@@ -283,8 +291,7 @@ const MIGRATIONS: Migration[] = [
         version: "1.0.0-beta.2",
         description: "created .api and moved .server into it (.server.port -> .api.server.port)",
         migrate(data) {
-            if (!data) return;
-            moveField(data, "server", "api.server");
+            return moveField(data, "server", "api.server");
         }
     },
 ];

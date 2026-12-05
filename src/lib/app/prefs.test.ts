@@ -11,35 +11,39 @@ describe("migrate", () => {
     ];
 
     test("applies the required migration chain in version order", () => {
-        const result = migrate("2.0.0", { version: "1.0.0", order: [] }, migrations.toReversed());
+        const reversed = migrations.toReversed();
+        const result = migrate("2.0.0", { version: "1.0.0", order: [] }, reversed);
 
-        expect(result).toStrictEqual({
+        expect(result._unsafeUnwrap()).toStrictEqual({
             version: "2.0.0",
             order: ["first", "second", "third"],
         });
+        expect(reversed.map(m => m.version)).toStrictEqual(["2.0.0", "1.5.0", "1.1.0"]);
     });
 
     test("starts after the persisted version and stops at the target version", () => {
         const result = migrate("1.5.0", { version: "1.1.0", order: [] }, migrations);
 
-        expect(result).toStrictEqual({ version: "1.5.0", order: ["second"] });
+        expect(result._unsafeUnwrap()).toStrictEqual({ version: "1.5.0", order: ["second"] });
     });
 
     test("does not mutate persisted data", () => {
         const data = { version: "1.0.0", order: [] as string[] };
 
-        const result = migrate("1.1.0", data, migrations);
+        const result = migrate("1.1.0", data, migrations)._unsafeUnwrap();
 
         expect(result).not.toBe(data);
         expect(data).toStrictEqual({ version: "1.0.0", order: [] });
     });
 
-    test("leaves absent or unversioned data alone", () => {
-        expect(migrate("2.0.0", null, migrations)).toBeNull();
-        expect(migrate("2.0.0", undefined, migrations)).toBeUndefined();
-        expect(migrate("2.0.0", { order: [] }, migrations)).toStrictEqual({ order: [] });
-        expect(migrate("2.0.0", { version: "invalid", order: [] }, migrations))
-            .toStrictEqual({ version: "invalid", order: [] });
+    test("returns typed errors for absent, unversioned, or newer data", () => {
+        expect(migrate("2.0.0", null, migrations)._unsafeUnwrapErr()).toStrictEqual({ error: "noData" });
+        expect(migrate("2.0.0", undefined, migrations)._unsafeUnwrapErr()).toStrictEqual({ error: "noData" });
+        expect(migrate("2.0.0", { order: [] }, migrations)._unsafeUnwrapErr()).toStrictEqual({ error: "noVersion" });
+        expect(migrate("2.0.0", { version: "invalid", order: [] }, migrations)._unsafeUnwrapErr())
+            .toStrictEqual({ error: "noVersion" });
+        expect(migrate("1.0.0", { version: "2.0.0", order: [] }, migrations)._unsafeUnwrapErr())
+            .toStrictEqual({ error: "noMigrateDownwards", from: "2.0.0", to: "1.0.0" });
     });
 });
 

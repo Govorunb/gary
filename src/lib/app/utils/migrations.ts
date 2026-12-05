@@ -1,3 +1,4 @@
+import { err, ok, type Result } from "neverthrow";
 import type { EventDef } from "../events";
 import { LogLevel } from ".";
 import { compare as semverCompare, valid as semverParse } from "semver";
@@ -6,38 +7,45 @@ import { EVENT_BUS } from "../events/bus";
 export type Migration = {
     version: string;
     description?: string;
-    migrate(data?: Record<string, any>): void;
+    migrate(data: Record<string, any>): Result<void, string> | void;
 }
 
-export type MigrationError = 
+export type MigrationError =
     | { error: "noData" }
     | { error: "noVersion" }
-    | { error: "noMigrateDownwards", from: string, to: string };
-// TODO: should return Result<any, MigrationError>
-// this is why you don't spam 9000 tests folks (alternatively - this is why you have an LLM)
-export function migrate(toVersion: string, data: Record<string, any> | null | undefined, migrations: Migration[]): any {
-    if (!data) return data;
+    | { error: "noMigrateDownwards"; from: string; to: string }
+    | { error: "stepFailed"; version: string; reason: string };
+
+export function migrate(
+    toVersion: string,
+    data: Record<string, any> | null | undefined,
+    migrations: readonly Migration[],
+): Result<Record<string, any>, MigrationError> {
+    if (!data) return err({ error: "noData" });
     const result = structuredClone(data);
 
     let currVersion = semverParse(data.version);
     if (!currVersion) {
         EVENT_BUS.emit('app/migrations/cannot_migrate', { reason: "version_not_found" });
-        return data;
+        return err({ error: "noVersion" });
     }
     if (semverCompare(currVersion, toVersion) > 0) {
         EVENT_BUS.emit('app/migrations/cannot_migrate', { reason: "downwards", from: currVersion, to: toVersion });
-        return data;
+        return err({ error: "noMigrateDownwards", from: currVersion, to: toVersion });
     }
 
-    for (const migration of migrations.sort((a,b) => semverCompare(a.version, b.version))) {
+    for (const migration of migrations.toSorted((a, b) => semverCompare(a.version, b.version))) {
         const evtData = { from: currVersion, to: migration.version, migration };
         EVENT_BUS.emit('app/migrations/check', evtData);
-        
+
         if (semverCompare(migration.version, currVersion) <= 0) continue;
         if (semverCompare(migration.version, toVersion) > 0) break;
-        
+
         EVENT_BUS.emit('app/migrations/apply', evtData);
-        migration.migrate(result);
+        const stepRes = migration.migrate(result);
+        if (stepRes?.isErr()) {
+            return err({ error: "stepFailed", version: migration.version, reason: stepRes.error });
+        }
         currVersion = migration.version;
     }
     EVENT_BUS.emit('app/migrations/migrated', {
@@ -45,7 +53,7 @@ export function migrate(toVersion: string, data: Record<string, any> | null | un
         to: toVersion,
     });
     result.version = toVersion;
-    return result;
+    return ok(result);
 }
 
 
@@ -59,7 +67,7 @@ export function moveField(
     fromPath: FieldPath,
     toPath: FieldPath,
     opts?: MoveOptions
-): void {
+): Result<void, string> {
     const fromParts = fromPath.split(".");
     const toParts = toPath.split(".");
     const fromKey = fromParts.pop()!;
@@ -69,7 +77,7 @@ export function moveField(
     const fromParent = navigate(data, fromParts);
     if (!fromParent || !(fromKey in fromParent)) {
         EVENT_BUS.emit('app/migrations/field_move_skipped', { fromPath, toPath, reason: "source_not_found" });
-        return;
+        return ok();
     }
 
     const createIntermediate = opts?.createIntermediate ?? true;
@@ -77,17 +85,19 @@ export function moveField(
     if (createIntermediate) {
         toParent = ensurePath(data, toParts);
     } else {
-        toParent = navigate(data, toParts)!;
-        if (!toParent) {
-            throw new Error(`Cannot rename to '${toPath}': parent path does not exist, and createIntermediate was specified as false.`);
+        const parent = navigate(data, toParts);
+        if (!parent) {
+            return err(`Cannot rename to '${toPath}': parent path does not exist, and createIntermediate was specified as false.`);
         }
+        toParent = parent;
     }
     if (toKey in toParent) {
-        throw new Error(`Cannot rename to '${toPath}': destination already exists`);
+        return err(`Cannot rename to '${toPath}': destination already exists`);
     }
 
     toParent[toKey] = fromParent[fromKey];
     delete fromParent[fromKey];
+    return ok();
 }
 
 export function deleteField(data: Record<string, any>, path: FieldPath): void {

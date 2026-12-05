@@ -9,7 +9,7 @@ describe("migration helpers", () => {
             config: { keep: true },
         };
 
-        moveField(data, "old", "config.nested.value");
+        expect(moveField(data, "old", "config.nested.value").isOk()).toBe(true);
 
         expect(data).toStrictEqual({
             config: { keep: true, nested: { value: { value: 1 } } },
@@ -17,10 +17,8 @@ describe("migration helpers", () => {
     });
 
     test("refuses to overwrite data or create a forbidden parent", () => {
-        expect(() => moveField({ old: 1, new: 2 }, "old", "new"))
-            .toThrow();
-        expect(() => moveField({ old: 1 }, "old", "nested.new", { createIntermediate: false }))
-            .toThrow();
+        expect(moveField({ old: 1, new: 2 }, "old", "new").isErr()).toBe(true);
+        expect(moveField({ old: 1 }, "old", "nested.new", { createIntermediate: false }).isErr()).toBe(true);
     });
 
     test("leaves data unchanged when the source path is absent", () => {
