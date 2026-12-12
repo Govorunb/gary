@@ -112,8 +112,7 @@
         return count;
     });
 
-    // Only the user pauses the log. The browser scrolls it too (rows render shorter than reserved and it clamps), and that mustn't count.
-    let dragging = false;
+    // Only upward scrolls away from the bottom pause the log. Browser clamps stay at the bottom and mustn't count.
     let lastScrollTop = 0;
     function pause() {
         frozen ??= session.context.userView;
@@ -126,7 +125,7 @@
         const top = scrollEl.scrollTop;
         const atBottom = scrollEl.scrollHeight - scrollEl.clientHeight - top <= 2;
         if (atBottom && top > lastScrollTop) frozen = null;
-        else if (!atBottom && dragging && top < lastScrollTop) pause();
+        else if (!atBottom && top < lastScrollTop) pause();
         lastScrollTop = top;
     }
     async function resume() {
@@ -148,8 +147,6 @@
         return () => observer.disconnect();
     });
 </script>
-
-<svelte:window onpointerup={() => dragging = false} ontouchend={() => dragging = false} />
 
 <div class="context-log-container">
     <div class="column-header">
@@ -209,8 +206,6 @@
     <!-- svelte-ignore a11y_no_static_element_interactions : these only watch how the user scrolls; the scrollbar is the only part of the log that is the scroller itself -->
     <div class="log" bind:this={scrollEl} {onscroll}
         onwheel={(e) => { if (e.deltaY < 0 && scrollEl.scrollTop > 0) pause(); }}
-        onpointerdown={(e) => { if (e.target === scrollEl) dragging = true; }}
-        ontouchstart={() => dragging = true}
     >
         <div bind:this={listEl}>
             {#each rows as row (row.event.id)}

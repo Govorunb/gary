@@ -62,6 +62,9 @@
             for (const id of uiState.seenEvents) {
                 if (!displayedIds.has(id)) uiState.seenEvents.delete(id);
             }
+            for (const id of uiState.expandedEvents) {
+                if (!displayedIds.has(id)) uiState.expandedEvents.delete(id);
+            }
             if (acknowledge) {
                 for (const id of displayedIds) uiState.seenEvents.add(id);
             }

@@ -48,6 +48,7 @@
 
     function toggleSilent() {
         userPrefs.app.ctxInputSilent = !userPrefs.app.ctxInputSilent;
+        textareaElem?.focus();
     }
 
     function onKeydown(evt: KeyboardEvent) {

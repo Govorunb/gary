@@ -3,7 +3,7 @@
     import dayjs from "dayjs";
     import { EVENTS_BY_KEY, EVENTS_DISPLAY, eventLevel, hasSensitiveSchemaField, type EventDef, type EventInstance, type EventKey } from "#lib/app/events/index.js";
     import { LogLevel } from "#lib/app/utils/index.js";
-    import { getUserPrefs } from "#lib/app/utils/di.js";
+    import { getUIState, getUserPrefs } from "#lib/app/utils/di.js";
     import CodeMirror from "#lib/ui/common/CodeMirror.svelte";
     import { formatEventTime } from "./event-time";
 
@@ -14,10 +14,16 @@
 
     let { event, clock }: Props = $props();
 
+    const uiState = getUIState();
     const userPrefs = getUserPrefs();
 
-    let detailsOpen = $state(false);
+    const detailsOpen = $derived(uiState.expandedEvents.has(event.id));
     let sensitiveInfoRevealed = $state(false);
+
+    function setDetailsOpen(open: boolean) {
+        if (open) uiState.expandedEvents.add(event.id);
+        else uiState.expandedEvents.delete(event.id);
+    }
 
     const levelConfig: Record<LogLevel, { icon: typeof Info; label: string; class: string }> = {
         [LogLevel.Verbose]: { icon: Logs, label: "Verbose", class: "level-verbose" },
@@ -113,7 +119,7 @@
 {/snippet}
 
 {#if hasDetails}
-    <details class={["event-row", config.class]} bind:open={detailsOpen}>
+    <details class={["event-row", config.class]} bind:open={() => detailsOpen, setDetailsOpen}>
         <summary class="event-header">
             {@render eventHeader(true)}
         </summary>
