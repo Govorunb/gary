@@ -105,6 +105,27 @@ export function safeInvoke<TRet = void>(cmd: string, args?: InvokeArgs, options?
         : errAsync("Tauri not available");
 }
 
+export function readClipboard(): ResultAsync<string, string> {
+    const readFromBrowser = () =>
+        ResultAsync.fromPromise(
+            navigator.clipboard.readText(),
+            (e) => parseError(e).message || "Could not read clipboard",
+        );
+
+    if (!isTauri()) return readFromBrowser();
+
+    return safeInvoke<string | null>("read_clipboard").andThen((text) =>
+        text === null ? readFromBrowser() : ok(text),
+    );
+}
+
+export function writeClipboard(text: string): ResultAsync<void, string> {
+    return ResultAsync.fromPromise(
+        navigator.clipboard.writeText(text),
+        (e) => parseError(e).message || "Could not copy to clipboard",
+    );
+}
+
 declare module "neverthrow" {
     interface ResultAsync<T, E> {
         finally(fn: () => void): ResultAsync<T, E>;

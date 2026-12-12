@@ -7,7 +7,7 @@
     import { Eye, EyeOff } from "@lucide/svelte";
     import { USER_PREFS, zUserPrefs } from "#lib/app/prefs.svelte.js";
     import { pressedKeys } from "#lib/app/utils/hotkeys.svelte.js";
-    import { formatZodError, jsonParse, safeParse } from "#lib/app/utils/index.js";
+    import { formatZodError, jsonParse, readClipboard, safeParse, writeClipboard } from "#lib/app/utils/index.js";
 
     const userPrefs = getUserPrefs();
 
@@ -104,12 +104,18 @@
 
             <div class="frow-2">
                 <button class="btn"
-                    onclick={() => navigator.clipboard.writeText(editorContent)}
+                    onclick={() => writeClipboard(editorContent).match(
+                        () => toast.success("Copied to clipboard"),
+                        (error) => toast.error("Could not copy", { description: error }),
+                    )}
                 >
                     Copy to clipboard
                 </button>
                 <button class="btn"
-                    onclick={async () => editorContent = await navigator.clipboard.readText()}
+                    onclick={() => readClipboard().match(
+                        (text) => editorContent = text,
+                        (error) => toast.error("Could not paste", { description: error }),
+                    )}
                 >
                     Paste from clipboard
                 </button>

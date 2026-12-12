@@ -2,7 +2,7 @@
     import { Check, Clipboard } from "@lucide/svelte";
     import { toast } from "svelte-sonner";
     import { boolAttr } from "runed";
-    import { preventDefault, tooltip } from "#lib/app/utils/index.js";
+    import { preventDefault, tooltip, writeClipboard } from "#lib/app/utils/index.js";
 
 
     type Props = {
@@ -27,11 +27,17 @@
             setTimeout(() => copied = false, feedbackDuration);
         }
     })
-    function copy() {
+    async function copy() {
         if (copied) return;
-        window.navigator.clipboard.writeText(data);
-        copied = true;
-        if (showToast) toast.success(`Copied${description} to clipboard`, { duration: feedbackDuration });
+        await writeClipboard(data).match(
+            () => {
+                copied = true;
+                if (showToast) toast.success(`Copied${description} to clipboard`, { duration: feedbackDuration });
+            },
+            (error) => {
+                toast.error("Could not copy", { description: error });
+            },
+        );
     }
 </script>
 

@@ -74,3 +74,34 @@ pub fn restart(app: AppHandle) -> Result<(), String> {
     app.request_restart();
     Ok(())
 }
+
+/// Reads plain text from the system clipboard on Linux, where WebKitGTK blocks
+/// `navigator.clipboard.readText()`. Returns `Ok(None)` on other platforms so the
+/// frontend falls back to the WebView clipboard API.
+#[tauri::command]
+pub async fn read_clipboard(app: AppHandle) -> Result<Option<String>, String> {
+    #[cfg(target_os = "linux")]
+    {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        app.run_on_main_thread(move || {
+            let clipboard = gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD);
+            let mut tx = Some(tx);
+            clipboard.request_text(move |_, text| {
+                if let Some(tx) = tx.take() {
+                    let _ = tx.send(text.map(|s| s.to_string()));
+                }
+            });
+        })
+        .map_err(|e| e.to_string())?;
+        let text = rx
+            .await
+            .map_err(|_| "Could not read clipboard".to_string())?
+            .ok_or_else(|| "Clipboard does not contain text".to_string())?;
+        Ok(Some(text))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        Ok(None)
+    }
+}

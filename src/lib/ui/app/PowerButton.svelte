@@ -8,7 +8,7 @@
     import { isTauri } from "@tauri-apps/api/core";
     import { Copy, Check, Globe } from "@lucide/svelte";
     import { toast } from "svelte-sonner";
-    import { tooltip } from "#lib/app/utils/index.js";
+    import { tooltip, writeClipboard } from "#lib/app/utils/index.js";
     import { EVENT_BUS } from "#lib/app/events/bus.js";
     import { LOCAL_SERVER_HOST } from "#lib/app/prefs.svelte.js";
 
@@ -59,11 +59,17 @@
         return `${state}. Click to copy ${address}`;
     });
     let copied = $state(false);
-    function copyAddress() {
-        navigator.clipboard.writeText(address);
-        toast.success("Copied address to clipboard", { duration: 1500 });
-        copied = true;
-        setTimeout(() => copied = false, 1500);
+    async function copyAddress() {
+        await writeClipboard(address).match(
+            () => {
+                toast.success("Copied address to clipboard", { duration: 1500 });
+                copied = true;
+                setTimeout(() => copied = false, 1500);
+            },
+            (error) => {
+                toast.error("Could not copy", { description: error });
+            },
+        );
     }
 </script>
 

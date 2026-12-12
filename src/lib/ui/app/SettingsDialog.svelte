@@ -7,8 +7,7 @@
     import { UI_COMMANDS, keysLabel } from "#lib/ui/commands.js";
     import dayjs from "dayjs";
     import { app } from "@tauri-apps/api";
-    import { APP_VERSION, clearLocalStorage, debounced, isApril1st, jsonParse, safeInvoke } from "#lib/app/utils/index.js";
-    import { ResultAsync } from "neverthrow";
+    import { APP_VERSION, clearLocalStorage, debounced, isApril1st, jsonParse, readClipboard, safeInvoke, writeClipboard } from "#lib/app/utils/index.js";
     import { TextareaAutosize } from "runed";
     import OutLink from "../common/OutLink.svelte";
     import Switch from "#lib/ui/common/Switch.svelte";
@@ -88,12 +87,14 @@
     }
 
     async function exportPrefs() {
-        await navigator.clipboard.writeText(JSON.stringify(userPrefs.data));
-        setBackupFeedback('success', "Copied to clipboard");
+        await writeClipboard(JSON.stringify(userPrefs.data)).match(
+            () => setBackupFeedback('success', "Copied to clipboard"),
+            (e) => setBackupFeedback('error', `Failed to export: ${e}`),
+        );
     }
 
     async function importPrefs() {
-        ResultAsync.fromPromise(navigator.clipboard.readText(), () => "Could not read clipboard")
+        await readClipboard()
             .andThen(text => jsonParse(text).mapErr(e => e.message))
             .andThen(json => userPrefs.importData(json))
             .match(
