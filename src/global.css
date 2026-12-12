@@ -211,7 +211,7 @@
     }
     .dialog-content {
         @apply fcol-4;
-        @apply min-w-lg max-w-[50vw] max-h-[80vh] overflow-hidden;
+        @apply min-w-[min(var(--container-lg),calc(100vw-2rem))] max-w-[min(50vw,calc(100vw-2rem))] max-h-[80vh] overflow-hidden;
         @apply bg-layer-1 ring-1 ring-edge;
         @apply rounded-2xl shadow-2xl;
         @apply p-5 text-sm text-ink-1;

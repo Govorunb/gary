@@ -13,6 +13,10 @@
     import EngineConfig from './EngineConfig.svelte';
     import { LoaderCircle } from '@lucide/svelte';
     import ModelMetadata from './ModelMetadata.svelte';
+    import { scrubSecrets } from '#lib/app/events/sensitive.js';
+    import { getUserPrefs } from '#lib/app/utils/di.js';
+
+    const userPrefs = getUserPrefs();
 
     let isTestingApiKey: boolean = $state(false);
     let { engineId, close }: ConfigProps<typeof ENGINE_ID> = $props();
@@ -33,8 +37,10 @@
         if (result.isOk()) {
             toast.success("Connection successful! API key is valid.");
         } else {
-            toast.error(result.error.message, {
-                description: (result.error.cause as Error).message
+            const secrets = [...userPrefs.secrets, dirtyConfig.apiKey];
+            const causeMessage = result.error.cause instanceof Error ? result.error.cause.message : undefined;
+            toast.error(scrubSecrets(result.error.message, secrets), {
+                description: causeMessage ? scrubSecrets(causeMessage, secrets) : undefined,
             });
         }
         isTestingApiKey = false;
@@ -86,6 +92,7 @@
                 modelId={dirtyConfig.model?.trim() || 'openrouter/auto'}
                 bind:overrides={dirtyConfig.modelMetadata}
                 autoLoad={Boolean(dirtyConfig.apiKey)}
+                secrets={dirtyConfig.apiKey ? [dirtyConfig.apiKey] : []}
                 loadMetadata={dirtyConfig.apiKey
                     ? (modelId, refresh) => getOpenRouterModelMetadata(
                         dirtyConfig.apiKey,

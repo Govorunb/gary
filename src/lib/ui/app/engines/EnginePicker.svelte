@@ -191,7 +191,7 @@
     }
 
     .engine-picker-content {
-        @apply w-md overflow-hidden;
+        @apply w-md max-w-[calc(100vw-2rem)] overflow-hidden;
         @apply bg-layer-1 rounded-2xl shadow-2xl ring-1 ring-edge;
         @apply grid; /* Stack children */
         & > * {

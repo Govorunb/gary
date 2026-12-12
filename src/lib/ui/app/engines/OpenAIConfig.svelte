@@ -43,6 +43,7 @@
                 bind:overrides={dirtyConfig.modelMetadata}
                 autoLoad={isLMStudio || isOllama}
                 sourceId={dirtyConfig.serverUrl}
+                secrets={dirtyConfig.apiKey ? [dirtyConfig.apiKey] : []}
                 loadMetadata={isLMStudio
                     ? (modelId, refresh) => getLMStudioModelMetadata(
                         dirtyConfig.serverUrl,

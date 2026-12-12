@@ -5,6 +5,8 @@
         type ModelMetadata,
         type ModelMetadataOverrides,
     } from '#lib/app/engines/llm/model-metadata.js';
+    import { scrubSecrets } from '#lib/app/events/sensitive.js';
+    import { getUserPrefs } from '#lib/app/utils/di.js';
     import Field from '#lib/ui/common/form/Field.svelte';
     import type { Result } from 'neverthrow';
     import { untrack } from 'svelte';
@@ -14,6 +16,7 @@
         overrides?: ModelMetadataOverrides;
         autoLoad?: boolean;
         sourceId?: string;
+        secrets?: readonly string[];
         loadMetadata?: (
             modelId: string,
             refresh?: boolean,
@@ -25,8 +28,11 @@
         overrides = $bindable(),
         autoLoad = false,
         sourceId = '',
+        secrets = [],
         loadMetadata,
     }: Props = $props();
+
+    const userPrefs = getUserPrefs();
 
     let providerMetadata: ModelMetadata | undefined = $state();
     let loadError: string | undefined = $state();
@@ -88,7 +94,7 @@
             providerMetadata = result.value;
         } else {
             providerMetadata = undefined;
-            loadError = result.error.message;
+            loadError = scrubSecrets(result.error.message, [...userPrefs.secrets, ...secrets]);
             open = true;
         }
         isLoading = false;
