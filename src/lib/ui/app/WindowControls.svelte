@@ -2,7 +2,9 @@
     import { getCurrentWindow } from "@tauri-apps/api/window";
     import { isTauri } from "@tauri-apps/api/core";
     import { Minus, Square, Copy, X } from "@lucide/svelte";
+    import { boolAttr } from "runed";
     import { onMount } from "svelte";
+    import { on } from "svelte/events";
     import { getUserPrefs } from "#lib/app/utils/di.js";
 
     // Caption buttons for the frameless window. The browser (dev) build shows inert ones, so it lays out like the app.
@@ -14,9 +16,17 @@
         : userPrefs.dev.platform);
     const style = $derived(platform === "windows" ? "windows" : "gtk");
     let maximized = $state(false);
+    let focused = $state(typeof document === "undefined" ? true : document.hasFocus());
 
     onMount(() => {
-        if (!win) return;
+        if (!win) {
+            const offFocus = on(window, "focus", () => focused = true);
+            const offBlur = on(window, "blur", () => focused = false);
+            return () => {
+                offFocus();
+                offBlur();
+            };
+        }
         const linux = navigator.userAgent.includes("Linux");
         const sync = async () => {
             maximized = await win.isMaximized();
@@ -26,15 +36,18 @@
             }
         };
         void sync();
-        const unlisten = win.onResized(sync);
+        void win.isFocused().then((f) => focused = f);
+        const unlistenResize = win.onResized(sync);
+        const unlistenFocus = win.onFocusChanged(({ payload }) => focused = payload);
         return () => {
             document.documentElement.removeAttribute("data-rounded-window");
-            void unlisten.then((fn) => fn());
+            void unlistenResize.then((fn) => fn());
+            void unlistenFocus.then((fn) => fn());
         };
     });
 </script>
 
-<div id="window-controls" class="window-controls" data-style={style}>
+<div id="window-controls" class="window-controls" data-style={style} data-unfocused={boolAttr(!focused)}>
     <button class="caption-btn minimize" onclick={() => win?.minimize()} title="Minimize" aria-label="Minimize">
         <Minus />
     </button>
@@ -82,7 +95,7 @@
     [data-style="gtk"] {
         @apply gap-2 ml-2;
         & .caption-btn {
-            @apply size-6 rounded-full;
+            @apply size-6 rounded-full text-ink-0;
             background-color: color-mix(in oklab, var(--color-ink-0) 12%, transparent);
             & > :global(svg) { @apply size-3.5; }
             &.minimize > :global(svg) { transform: translateY(3px); }
@@ -91,6 +104,19 @@
                 background-color: color-mix(in oklab, var(--color-ink-0) 22%, transparent);
             }
             &:active {
+                @apply text-ink-0;
+                background-color: color-mix(in oklab, var(--color-ink-0) 30%, transparent);
+            }
+        }
+        &[data-unfocused] .caption-btn {
+            @apply text-ink-2;
+            background-color: color-mix(in oklab, var(--color-ink-0) 6%, transparent);
+            &:hover {
+                @apply text-ink-0;
+                background-color: color-mix(in oklab, var(--color-ink-0) 22%, transparent);
+            }
+            &:active {
+                @apply text-ink-0;
                 background-color: color-mix(in oklab, var(--color-ink-0) 30%, transparent);
             }
         }
