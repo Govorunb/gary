@@ -4,34 +4,43 @@ import { SchemaTestGame } from "#lib/app/schema-test/index.js";
 import type { Registry } from "#lib/api/registry.svelte.js";
 import { ContextTestGame } from "#lib/app/context-test/index.js";
 import type { Session } from "#lib/app/session.svelte.js";
+import { parseError } from "#lib/app/utils/index.js";
+import { ResultAsync } from "neverthrow";
 import { tick } from "svelte";
+import { toast } from "svelte-sonner";
+
+async function runBuiltInClient(
+    label: string,
+    idSuffix: string,
+    registry: Registry,
+    createGame: (client: ConnectionClient) => { lifecycle(): Promise<void> },
+) {
+    // timestamp reversed to make spotting differences easier (seconds at the start vs middle)
+    const conn = new InternalConnection(`${Date.now().toString().reverse()}-${idSuffix}`, "v1");
+    const game = createGame(new ConnectionClient(conn));
+
+    await ResultAsync.fromPromise(
+        (async () => {
+            registry.createGame(conn);
+            await tick();
+            await conn.connect();
+            await game.lifecycle();
+        })(),
+        parseError,
+    ).orTee((error) => {
+        toast.error(`${label} failed`, { description: error.message });
+        if (!conn.closed) void conn.disconnect();
+    });
+}
 
 export async function startSchemaTest(registry: Registry) {
-    // timestamp reversed to make spotting differences easier (seconds at the start vs middle)
-    const conn = new InternalConnection(`${Date.now().toString().reverse()}-schema-test`, "v1");
-    const schemaTestGame = new SchemaTestGame(new ConnectionClient(conn));
-
-    registry.createGame(conn);
-    await tick();
-    await conn.connect();
-    await schemaTestGame.lifecycle();
+    await runBuiltInClient("Schema Test", "schema-test", registry, (client) => new SchemaTestGame(client));
 }
 
 export async function startDiagnosticsExample(registry: Registry) {
-    const conn = new InternalConnection(`${Date.now().toString().reverse()}-diagnostics-example`, "v1");
-    const diagnosticsExampleGame = new DiagnosticsExampleGame(new ConnectionClient(conn));
-
-    registry.createGame(conn);
-    await tick();
-    await conn.connect();
-    await diagnosticsExampleGame.lifecycle();
+    await runBuiltInClient("Diagnostics Example", "diagnostics-example", registry, (client) => new DiagnosticsExampleGame(client));
 }
 
 export async function startContextTest(session: Session) {
-    const conn = new InternalConnection(`${Date.now().toString().reverse()}-context-test`, "v1");
-    const game = new ContextTestGame(new ConnectionClient(conn), session);
-    session.registry.createGame(conn);
-    await tick();
-    await conn.connect();
-    await game.lifecycle();
+    await runBuiltInClient("Context Test", "context-test", session.registry, (client) => new ContextTestGame(client, session));
 }

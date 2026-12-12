@@ -26,7 +26,7 @@
     const canSend = $derived(canRun(session, COMMANDS.sendAction));
     const busyTip = (tip: string) => tooltip(busy ? "Engine busy (Shift to stop)" : tip);
 
-    let open = $state(false);
+    const open = $derived(uiState.isActionExpanded(game.conn.id, action.name));
     const schemaJson = $derived(action.schema && JSON.stringify(action.schema, null, 2));
     const hasSchema = $derived(!!action.schema);
 
@@ -68,7 +68,7 @@
 
 <details
     class="action group"
-    bind:open
+    bind:open={() => open, (v) => uiState.setActionExpanded(game.conn.id, action.name, v)}
     data-active={boolAttr(active)}
     data-compact={boolAttr(userPrefs.app.actionListDensity === "compact")}
 >

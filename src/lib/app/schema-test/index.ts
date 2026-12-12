@@ -4,7 +4,7 @@ import type { ActionResult } from '../../api/client-game';
 import { TEST_ACTIONS_MAP } from "./actions";
 
 export class SchemaTestGame extends ClientGame {
-    private readonly actions = TEST_ACTIONS_MAP;
+    private actions = new Map(TEST_ACTIONS_MAP);
     private schemaChanged = false;
     private samsara = true; // when there's no more actions left, reregister them all again
 
@@ -96,6 +96,7 @@ export class SchemaTestGame extends ClientGame {
     }
 
     public async resetActions(): Promise<void> {
+        this.actions = new Map(TEST_ACTIONS_MAP);
         await this.unregisterActions(this.registeredActions.keys().toArray());
         await this.registerActions(Array.from(this.actions.values()));
         this.schemaChanged = false;

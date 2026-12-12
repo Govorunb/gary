@@ -120,7 +120,7 @@
             {/key}
         </div>
         <div class="action-list">
-            {#each activeActions as action (action.name)}
+            {#each activeActions as action (`${game.conn.id}:${action.name}`)}
                 <GameAction {action} {game} />
             {:else}
                 <p class="empty">No actions registered.</p>
