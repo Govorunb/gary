@@ -201,9 +201,6 @@ export function tooltip(text: string): Attachment<HTMLElement> {
 export const APP_VERSION: string = __APP_VERSION__;
 
 export function clearLocalStorage() {
-    const warning = "Proceeding will DELETE your saved preferences, resetting the app.\n\nThere will be no going back.";
-    if (!confirm(warning)) return;
-
     localStorage.clear();
     location.reload();
 }

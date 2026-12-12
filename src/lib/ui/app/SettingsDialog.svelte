@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { getUpdater, getUserPrefs } from "#lib/app/utils/di.js";
+    import { getUIState, getUpdater, getUserPrefs } from "#lib/app/utils/di.js";
+    import { onDestroy } from "svelte";
     import Dialog from "#lib/ui/common/Dialog.svelte";
     import ThemePicker from "#lib/ui/common/ThemePicker.svelte";
     import { ExternalLink, X } from "@lucide/svelte";
@@ -7,7 +8,7 @@
     import { UI_COMMANDS, keysLabel } from "#lib/ui/commands.js";
     import dayjs from "dayjs";
     import { app } from "@tauri-apps/api";
-    import { APP_VERSION, clearLocalStorage, debounced, isApril1st, jsonParse, readClipboard, safeInvoke, writeClipboard } from "#lib/app/utils/index.js";
+    import { APP_VERSION, debounced, isApril1st, jsonParse, readClipboard, safeInvoke, writeClipboard } from "#lib/app/utils/index.js";
     import { TextareaAutosize } from "runed";
     import OutLink from "../common/OutLink.svelte";
     import Switch from "#lib/ui/common/Switch.svelte";
@@ -21,6 +22,7 @@
 
     let { open = $bindable() }: Props = $props();
 
+    const uiState = getUIState();
     const userPrefs = getUserPrefs();
     const updater = getUpdater();
     const fields = zAppPrefs.shape;
@@ -61,9 +63,13 @@
         maxHeight: 300, // hack but the 'right' way (multiple of line-height) isn't obvious rn
     });
     $effect(() => {
-        if (!open) return;
-        userInstructions = userPrefs.app.systemPrompt ?? "";
+        if (open) {
+            userInstructions = userPrefs.app.systemPrompt ?? "";
+        } else {
+            saveUserInstructions();
+        }
     });
+    onDestroy(saveUserInstructions);
 
     function saveUserInstructions() {
         if (userInstructions === (userPrefs.app.systemPrompt ?? "")) return;
@@ -248,7 +254,7 @@
                                 {prefsBackupFeedback}
                             </div>
                             {#if prefsBackupStatus === "error"}
-                                <button class="dismiss-btn" onclick={dismissStatus}>
+                                <button class="icon-btn dismiss-btn" onclick={dismissStatus} aria-label="Dismiss status">
                                     <X size={14} />
                                 </button>
                             {/if}
@@ -346,14 +352,14 @@
         {#snippet TroubleshootingSection()}
             <h2>Troubleshooting</h2>
 
-            <div class="row">
+            <div class="frow-2 flex-wrap">
                 <button class="btn"
                     onclick={() => safeInvoke("open_logs_folder")}
                 >
                     Open logs folder <ExternalLink size=20 />
                 </button>
                 <button class="btn btn-danger"
-                    onclick={clearLocalStorage}
+                    onclick={() => uiState.dialogs.openResetPrefsDialog()}
                 >
                     Reset app preferences
                 </button>
@@ -405,5 +411,9 @@
 
     .status-content {
         @apply flex-1;
+    }
+
+    .dismiss-btn {
+        @apply size-5;
     }
 </style>

@@ -24,10 +24,6 @@
     const keys = new PressedKeys();
     onCommandKeys(keys, UI_COMMANDS.sendRaw, sendMessage);
 
-    let jsonContent = $state('');
-    let validationErrors = $state<string[] | null>(null);
-    let selectedPreset = $derived(userPrefs.app.rawSendSelectedPreset);
-
     const messagePresets = {
         empty: { name: '(empty)', template: '', experimental: false },
         action: {
@@ -68,12 +64,16 @@
         }
     };
 
+    let selectedPreset = $derived(userPrefs.app.rawSendSelectedPreset);
+    let jsonContent = $state(messagePresets[userPrefs.app.rawSendSelectedPreset]?.template ?? '');
+    let validationErrors = $state<string[] | null>(null);
+
     function applyPreset(presetKey: string) {
         if (!(presetKey in messagePresets)) {
             return;
         }
-        let key = presetKey as keyof typeof messagePresets;
-        selectedPreset = key;
+        const key = presetKey as keyof typeof messagePresets;
+        userPrefs.app.rawSendSelectedPreset = key;
         const preset = messagePresets[key];
         if (preset) {
             jsonContent = preset.template;
@@ -113,7 +113,8 @@
     }
 
     async function sendMessage() {
-        await session.run(COMMANDS.sendRawMessage, { game: game.id, message: jsonContent });
+        const res = await session.run(COMMANDS.sendRawMessage, { game: game.id, message: jsonContent });
+        if (res.isErr()) return;
         closeDialog();
     }
 </script>
@@ -135,6 +136,7 @@
                 <CodeMirror
                     code={jsonContent}
                     {open}
+                    focusOnOpen
                     onChange={handleCodeChange}
                     minHeight="12rem"
                     maxHeight="24rem"
@@ -156,7 +158,7 @@
                 <label for="preset-select">Template:</label>
                 <select
                     id="preset-select"
-                    bind:value={selectedPreset}
+                    value={selectedPreset}
                     onchange={(e) => applyPreset((e.target as HTMLSelectElement).value)}
                     class="field-input preset-select"
                     aria-label="Select message template"

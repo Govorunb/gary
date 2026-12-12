@@ -152,11 +152,12 @@
         open = false;
     }
 
-    function sendAction() {
+    async function sendAction() {
         if (!canSend) return;
         if (!isValid && !shiftPressed) return;
 
-        void session.run(COMMANDS.sendAction, { game: game.id, action: currentAction.name, rawData: jsonContent });
+        const res = await session.run(COMMANDS.sendAction, { game: game.id, action: currentAction.name, rawData: jsonContent });
+        if (res.isErr()) return;
         closeDialog();
     }
 </script>
@@ -203,6 +204,7 @@
                         <CodeMirror
                             code={jsonContent}
                             {open}
+                            focusOnOpen
                             onChange={handleCodeChange}
                             minHeight="12rem"
                             maxHeight="24rem"
@@ -303,7 +305,8 @@
         @apply fcol-1 p-2 text-lvl-err;
     }
 
-    .send-btn[data-bypass] {
+    .send-btn[data-bypass],
+    .send-btn[data-bypass]:hover:not(:disabled) {
         @apply bg-lvl-warn;
     }
 </style>

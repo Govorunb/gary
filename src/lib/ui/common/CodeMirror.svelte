@@ -1,12 +1,14 @@
 <script lang="ts">
     import { basicSetup, EditorView } from "codemirror";
-    import { EditorState } from "@codemirror/state";
+    import { EditorState, Prec } from "@codemirror/state";
+    import { keymap } from "@codemirror/view";
     import { json } from "@codemirror/lang-json";
 
     type Props = {
         code: string;
         open?: boolean;
         readonly?: boolean;
+        focusOnOpen?: boolean;
         lineWrap?: boolean;
         minHeight?: string;
         maxHeight?: string;
@@ -17,6 +19,7 @@
         code,
         open = false,
         readonly = false,
+        focusOnOpen = false,
         lineWrap = true,
         minHeight,
         maxHeight,
@@ -36,6 +39,8 @@
         if (!view) {
             const extensions = [
                 basicSetup,
+                // Dialogs bind Ctrl/Cmd+Enter to send; suppress CodeMirror's default insertBlankLine so it doesn't mutate the payload first.
+                Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => true }])),
                 EditorView.contentAttributes.of({ "aria-label": "Code editor" }),
                 json(),
                 lineWrap ? EditorView.lineWrapping : [],
@@ -57,6 +62,9 @@
                 doc: code,
                 extensions,
             });
+            if (focusOnOpen && !readonly) {
+                requestAnimationFrame(() => view?.focus());
+            }
         } else {
             const currentDoc = view.state.doc.toString();
             if (currentDoc !== code) {

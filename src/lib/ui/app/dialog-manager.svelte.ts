@@ -8,7 +8,8 @@ export type DialogState =
     | { type: "update" }
     | { type: "enginePicker", engineId: string | null }
     | { type: "settings" }
-    | { type: "hotkeys" };
+    | { type: "hotkeys" }
+    | { type: "resetPrefs" };
 
 export type DialogType = DialogState["type"];
 
@@ -73,6 +74,10 @@ export class DialogManager {
 
     openSettingsDialog() {
         this.openDialog({ type: "settings" });
+    }
+
+    openResetPrefsDialog() {
+        this.openDialog({ type: "resetPrefs" });
     }
 
     toggle(dialog: DialogState) {

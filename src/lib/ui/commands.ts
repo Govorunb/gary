@@ -1,6 +1,5 @@
 import type { Chord } from "#lib/app/commands.js";
 import type { Session } from "#lib/app/session.svelte.js";
-import { clearLocalStorage } from "#lib/app/utils/index.js";
 
 /** The hotkeys dialog's sections, in order. */
 export const HOTKEY_GROUPS = [
@@ -60,7 +59,7 @@ export const UI_COMMANDS = ui({
 
     clearDiagnosticsClick: { title: "Delete all diagnostics instead of dismissing", group: "Diagnostics", keys: [["Shift", 'click "Dismiss all"']] },
 
-    resetPrefs: { title: "Reset preferences", keys: [["Backspace", "Delete", "Shift", "L"]], run: () => clearLocalStorage() },
+    resetPrefs: { title: "Reset preferences", keys: [["Backspace", "Delete", "Shift", "L"]], run: s => s.uiState.dialogs.openResetPrefsDialog() },
     enterSafeMode: { title: "Enter safe mode", keys: [["Control", "Shift", "+", "S"]], run: s => s.userPrefs.loadError = "." },
     toggleAprilFools: { title: "Toggle April Fools", keys: [["Alt", "Enter", "A", "1"]], run: s => s.uiState.devToggleAprilFools() },
 });

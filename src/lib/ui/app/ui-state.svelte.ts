@@ -34,6 +34,10 @@ export class UIState {
                 const gameId = key.slice(0, key.indexOf("\0"));
                 if (!gameIds.has(gameId)) this.expandedActions.delete(key);
             }
+            const active = this.dialogs.activeDialog;
+            if (active && "game" in active && (!gameIds.has(active.game.conn.id) || active.game.conn.closed)) {
+                this.dialogs.closeDialog();
+            }
         });
         $effect(() => {
             this.dialogs.setPrefsLoadErrorOpen(!!session.userPrefs.loadError);
