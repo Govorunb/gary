@@ -24,9 +24,10 @@
     if (!haveTauri) powerBtnTooltip = "Tauri backend not available";
 
     let confirmModalOpen = $state(false);
+    const hasOpenConnections = $derived(registry.games.length > 0 || (manager.connections?.length ?? 0) > 0);
 
     async function togglePower(confirm?: boolean) {
-        if (running && registry.games.length > 0 && !confirm) {
+        if (running && hasOpenConnections && !confirm) {
             confirmModalOpen = true;
             return;
         }
@@ -44,7 +45,7 @@
     }
 
     $effect(() => {
-        if (confirmModalOpen && registry.games.length === 0) {
+        if (confirmModalOpen && !hasOpenConnections) {
             confirmModalOpen = false;
             togglePower(true);
         }
@@ -174,9 +175,12 @@
         }
     }
     .confirm-content {
-        @apply fcol-2 min-w-[24rem] max-w-[90vw] overflow-hidden;
-        @apply bg-layer-1 ring-1 ring-edge;
+        @apply fcol-2 min-w-[min(24rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] overflow-hidden;
+        @apply bg-layer-1;
         @apply rounded-2xl shadow-2xl;
         @apply p-5 text-sm text-ink-1;
+        &:not(.attention) {
+            @apply ring-1 ring-edge;
+        }
     }
 </style>

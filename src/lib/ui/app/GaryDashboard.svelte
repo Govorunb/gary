@@ -100,7 +100,16 @@
     function closeMobileSidebar() {
         uiState.closeMobileSidebar();
     }
+
+    function onWindowKeydown(evt: KeyboardEvent) {
+        if (evt.key === "Escape" && isNarrowViewport && anyMobileSidebarOpen && !uiState.anyDialogOpen) {
+            evt.preventDefault();
+            closeMobileSidebar();
+        }
+    }
 </script>
+
+<svelte:window onkeydown={onWindowKeydown} />
 
 <div
     class="dashboard-shell"
