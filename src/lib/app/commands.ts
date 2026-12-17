@@ -46,7 +46,7 @@ export const COMMANDS = {
         description: "Send an action to a game as the user, bypassing the engine. The game's result arrives later as an 'api/game/action_result' event.",
         input: z.strictObject({
             game: zGameId,
-            action: z.string(),
+            action: z.string().min(1).describe("Action name; doesn't have to be registered by the game"),
             data: z.unknown().optional().describe("Action data matching the action's schema; omit for actions without one"),
             rawData: z.string().optional().describe("Instead of data: the exact text to send as the action's data, even if it isn't valid JSON"),
         }).refine(({ data, rawData }) => data === undefined || rawData === undefined, "Pass data or rawData, not both"),
@@ -54,15 +54,15 @@ export const COMMANDS = {
         run: async (session, { game: gameId, action: actionName, data, rawData = data === undefined ? undefined : JSON.stringify(data) }) => {
             const game = session.registry.getGame(gameId);
             if (!game) return err(`'${gameId}' doesn't match exactly one game ID`);
-            if (!game.getAction(actionName, false)) return err(`${game.name} has no action '${actionName}'`);
             const evtData = { gameId: game.id, actionName };
+            const known = !!game.getAction(actionName, false);
             EVENT_BUS.emit('ui/game/user_act/send', { ...evtData, hasData: !!rawData });
             const sent = await ResultAsync.fromPromise(game.manualSend(actionName, rawData), parseError);
             if (sent.isErr()) {
                 EVENT_BUS.emit('ui/game/user_act/send_error', { ...evtData, error: sent.error });
                 return err(sent.error.message);
             }
-            return ok();
+            return known ? ok() : ok({ warning: `${game.name} has never registered '${actionName}'; sent anyway` });
         },
     }),
     act: command({

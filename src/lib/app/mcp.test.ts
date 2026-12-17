@@ -150,6 +150,17 @@ test("sends raw action data exactly as given", async () => {
     expect(await call("send_action", { game: game.id, action: "jump", data: {}, rawData: "{}" })).toMatchObject({ isError: true });
 });
 
+test("sends an action name the game never registered and tracks its result", async () => {
+    await connectGame();
+    const { games: [game] } = await call("list_games");
+    const sent = await call("send_action", { game: game.id, action: "never_registered", data: { x: 1 } });
+    expect(sent.warning).toContain("never_registered");
+    const { matched } = await call("wait_for_events", { after: sent.cursor, keys: ["api/game/action_result"] });
+    expect(matched).toMatchObject({ data: { act: { name: "never_registered", data: '{"x":1}' } } });
+
+    expect(await call("send_action", { game: game.id, action: "" })).toMatchObject({ isError: true });
+});
+
 test("pauses the engine so it doesn't act, even when asked", async () => {
     await connectGame();
     await call("set_paused", { paused: true });
