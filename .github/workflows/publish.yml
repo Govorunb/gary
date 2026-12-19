@@ -74,7 +74,7 @@ jobs:
 
     - name: Pack compiled dependencies
       shell: bash
-      run: tar -cf target.tar -C src-tauri target/release/build target/release/deps target/release/.fingerprint
+      run: tar -cf target.tar -C src-tauri target/release/build
 
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
