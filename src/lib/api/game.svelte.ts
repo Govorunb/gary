@@ -37,6 +37,7 @@ const SPEECH_DEFAULT_DURATION_MS = 30_000;
 const SPEECH_END_SLACK_MS = 1_000;
 /** How long after a line ends the next one may start and still count as the same stretch of dialogue. */
 const SPEECH_QUIET_MS = 500;
+const MAX_ENDED_SPEECH_IDS = 500;
 
 export class Game {
     public readonly actions = $state(new SvelteMap<string, GameAction>());
@@ -294,13 +295,17 @@ export class Game {
         });
     }
 
-    /** In-game dialogue is being spoken; the actor stays quiet meanwhile, as Neuro does. Forces are not affected. */
+    /** In-game dialogue is being spoken; yapping is suppressed meanwhile, while actions still go through. */
     public get speaking() {
         return this.speech.size > 0 || this.speechQuietTimer !== undefined;
     }
 
+    hasSeenSpeech(id: string) {
+        return this.speech.has(id) || this.endedSpeech.has(id);
+    }
+
     speechStarted(data: v1.SpeechStarted['data']) {
-        if (this.speech.has(data.id) || this.endedSpeech.has(data.id)) return;
+        if (this.hasSeenSpeech(data.id) || this.session.registry?.games.some(game => game.hasSeenSpeech(data.id))) return;
         clearTimeout(this.speechQuietTimer);
         this.speechQuietTimer = undefined;
         this.speechReply = data.reply;
@@ -316,6 +321,10 @@ export class Game {
         clearTimeout(safety);
         this.speech.delete(id);
         this.endedSpeech.add(id);
+        if (this.endedSpeech.size > MAX_ENDED_SPEECH_IDS) {
+            const oldest = this.endedSpeech.values().next().value;
+            if (oldest !== undefined) this.endedSpeech.delete(oldest);
+        }
         if (this.speech.size) return;
         // lines that follow one another are one stretch of dialogue; only the last line's `reply` counts
         this.speechQuietTimer = setTimeout(() => {

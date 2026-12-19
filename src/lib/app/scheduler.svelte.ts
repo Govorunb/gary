@@ -51,6 +51,7 @@ export class Scheduler {
     private readonly pendingActTimer: ReturnType<typeof debounced>;
     #drainQueued = false;
     #disposed = false;
+    #resumeAfterSpeech = false;
 
     constructor(private readonly session: Session) {
         this.registry = this.session.registry;
@@ -108,26 +109,23 @@ export class Scheduler {
         const gameForce = this.takeGameForce();
         if (gameForce) {
             this.forceGame(gameForce.game, gameForce.force);
-        } else if (this.nextQueuedForce() >= 0) {
-            const [force] = this.forceQueue.splice(this.nextQueuedForce(), 1);
+        } else if (this.forceQueue.length) {
+            const force = this.forceQueue.shift();
             this.forceAct(force);
-        } else if (this.#actPending && !this.speaking) {
+        } else if (this.#actPending) {
             this.tryAct();
         }
-    }
-
-    /** An idle force (null) is our own prodding, not the game's: it waits for dialogue like any other act. */
-    private nextQueuedForce() {
-        return this.speaking ? this.forceQueue.findIndex(force => force !== null) : this.forceQueue.length ? 0 : -1;
     }
 
     private get speaking() {
         return this.registry.games.some(game => game.speaking);
     }
 
-    /** Something that was holding the actor back (in-game dialogue) is over. */
+    /** In-game dialogue finished; retry if a spoken reply was held back. */
     public resume() {
-        this.requestDrain();
+        if (!this.#resumeAfterSpeech) return;
+        this.#resumeAfterSpeech = false;
+        this.requestAct();
     }
     public get activeMutes() {
         return [
@@ -274,13 +272,6 @@ export class Scheduler {
 
     private perform(choice: EngineActResult, force: boolean, engine: Engine<unknown>, targetsByName: Map<string, EngineActionTarget<Game>>, metrics: ActMetrics): ResultAsync<EngineActResult, ActError> {
         if (typeof choice === 'object' && 'name' in choice) {
-            if (!force && this.speaking) {
-                // dialogue began while the engine was thinking; Neuro would not talk over it.
-                // The choice was made before the line was heard, so drop it and ask again afterwards.
-                this.#actPending = true;
-                EVENT_BUS.emit('api/actor/skip', { engineId: engine.id, metrics });
-                return okAsync("skip");
-            }
             return this.performAct(choice, force, engine, targetsByName, metrics);
         }
         if (force) {
@@ -291,6 +282,12 @@ export class Scheduler {
             return okAsync(choice);
         }
         if ('say' in choice) {
+            if (!choice.notify && this.speaking) {
+                // Neuro stays quiet while in-game dialogue is playing; retry once it finishes.
+                this.#resumeAfterSpeech = true;
+                EVENT_BUS.emit('api/actor/skip', { engineId: engine.id, metrics });
+                return okAsync("skip");
+            }
             EVENT_BUS.emit('app/scheduler/act/say', { ...choice });
             EVENT_BUS.emit('api/actor/say', {
                 engineId: engine.id,

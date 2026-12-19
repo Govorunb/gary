@@ -57,7 +57,7 @@ export const zSpeechEnded = z.strictObject({
     ...zGameMessageBase.shape,
     command: zConst("speech/ended"),
     data: z.strictObject({
-        id: z.string(),
+        id: z.string().nonempty().max(256),
     }),
 });
 
